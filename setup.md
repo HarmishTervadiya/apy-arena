@@ -1,130 +1,262 @@
 # Aegis Setup and Testing Guide
 
-This document outlines the steps required to set up, build, and test the Aegis smart contract and backend indexer server.
+This document covers how to set up, run, and manually test the Aegis backend. For the full project overview see [README.md](./README.md).
+
+---
 
 ## 1. Smart Contract (Anchor)
 
 ### Prerequisites
 
-- Rust and Cargo
-- Solana CLI
-- Anchor CLI
-- Node.js and Yarn (or Bun)
+- Rust (stable toolchain — see `anchor/rust-toolchain.toml`)
+- Solana CLI configured for devnet (`solana config set --url devnet`)
+- Anchor CLI 0.32.1 (`cargo install --git https://github.com/coral-xyz/anchor anchor-cli --tag v0.32.1`)
+- Node.js 18+ and Yarn (for the Anchor test runner)
 
-### Setup and Build
+### Build
 
-1. Navigate to the anchor directory:
-   ```bash
-   cd anchor
-   ```
-2. Install Node dependencies:
-   ```bash
-   yarn install
-   ```
-3. Build the smart contract:
-   ```bash
-   anchor build
-   ```
-   After building, note the deployed Program ID in the output (e.g., `5f3FSmoxZ6fpiQtdBoaPdAyCwUXmqFSRGBpSpRP9C4iU`). Ensure this matches the `[programs.localnet]` entry in `Anchor.toml`.
-
-### Running the Local Validator
-
-To test the smart contract locally, spin up a test validator that clones necessary mainnet state (MarginFi and Kamino programs/accounts).
-
-Run the provided script (compatible with WSL/Linux):
+The Aegis program must be compiled with the `mock-cpi` feature flag for devnet. This swaps the byte offsets used to read MarginFi/Kamino account data from their Mainnet struct layouts to the mock lending program's simpler layout.
 
 ```bash
-./run_validator.sh
+cd anchor
+anchor build -- --features mock-cpi
 ```
 
-This will start the `solana-test-validator` on `http://127.0.0.1:8899`.
+### Deploy to Devnet
 
-### Testing the Smart Contract
+```bash
+anchor deploy --provider.cluster devnet
+```
 
-With the local validator running in the background, you can execute the integration tests:
+Note the deployed Program ID. It should match what is already in `Anchor.toml` and in `server/.env` as `PROGRAM_ID`.
 
-1. Export required Anchor environment variables:
-   ```bash
-   export ANCHOR_PROVIDER_URL="http://127.0.0.1:8899"
-   export ANCHOR_WALLET="id.json"
-   ```
-2. Run the test suite:
-   ```bash
-   yarn test
-   ```
-   This will execute the Mocha tests defined in `tests/`, which deploy mock vaults, trigger configurations, and test the CPI execution logic.
+### Run Tests
+
+With the local validator running:
+
+```bash
+# Export required Anchor environment variables
+export ANCHOR_PROVIDER_URL="http://127.0.0.1:8899"
+export ANCHOR_WALLET="~/.config/solana/id.json"
+
+# Run all unit tests
+anchor test --skip-deploy
+
+# Run E2E CPI routing tests (requires mock accounts to be initialized first)
+yarn test:e2e:cpi
+```
+
+The test suite covers:
+- Vault initialization and USDC deposit
+- Trigger set, cancel, and execute lifecycle
+- `execute_trigger` security: reverts with `InvalidAccountOwner` if a fake protocol account is passed
+- `execute_trigger` reverts with `ConditionNotMet` when threshold is not crossed
+- Full CPI routing end-to-end: Idle → MarginFi → Kamino → Idle
 
 ---
 
-## 2. Backend Server (Indexer & API)
+## 2. Mock Lending Program
+
+The mock lending program simulates MarginFi and Kamino on Devnet with controllable utilization values.
+
+```bash
+cd mock-lending
+anchor build
+anchor deploy --provider.cluster devnet
+```
+
+Note the deployed program ID and add it to both env files:
+
+```env
+# server/.env and client/.env
+MOCK_PROGRAM_ID=YourMockProgramIdHere
+```
+
+---
+
+## 3. Backend Server (Indexer & API)
 
 ### Prerequisites
 
-- Bun runtime
+- [Bun](https://bun.sh) runtime (v1.0+)
+- PostgreSQL database (local or hosted, e.g. Supabase, Neon)
+- A funded Solana devnet keypair for the crank wallet
 
-### Setup and Installation
-
-1. Navigate to the server directory:
-   ```bash
-   cd server
-   ```
-2. Install dependencies:
-   ```bash
-   bun install
-   ```
-3. Configure environment variables:
-   ```bash
-   cp .env.example .env
-   ```
-   Edit the `.env` file to ensure the following values are correct:
-   - `RPC_URL=http://127.0.0.1:8899` (Point to your local test validator)
-   - `PROGRAM_ID` (Must match the exact Anchor Program ID from the smart contract build step)
-   - `ADMIN_SECRET` (A secret key required to hit protected endpoints like `/api/crank`)
-
-### Running the Server
-
-Start the backend server in development mode:
+### Setup
 
 ```bash
-bun start
+cd server
+bun install
+cp .env.example .env
 ```
 
-The server will start on `http://localhost:3001` (or the PORT defined in `.env`). It will automatically begin running background cron jobs to poll protocol state and evaluate active triggers.
+Edit `.env` with your values:
 
-### Testing the API
+```env
+DATABASE_URL=postgresql://user:password@localhost:5432/aegis
+RPC_URL=https://api.devnet.solana.com
+PROGRAM_ID=BRLNV1VXo3g8n8ZFA55nHD93Di22fDeL8BRU5kPxzinz
+CRANK_KEYPAIR_PATH=./crank-keypair.json
+JWT_SECRET=a_long_random_string_change_in_production
+ADMIN_SECRET=your_admin_secret_here
+PORT=3001
+POLL_INTERVAL_SECONDS=15
+```
 
-You can verify the backend is running and interacting with the blockchain correctly by testing the REST endpoints.
+### Database setup
 
-**1. Check System Health (Public)**
+Run Prisma migrations to create all tables:
 
 ```bash
-curl -X GET http://localhost:3001/api/health
+bunx prisma migrate deploy
 ```
 
-Expected output: A JSON response containing MarginFi and Kamino utilization data.
+### Initialize mock markets (one-time)
 
-**2. Check Active Triggers (Public)**
+This creates the mock MarginFi and Kamino market accounts on Devnet and mints mock USDC:
 
 ```bash
-curl -X GET http://localhost:3001/api/triggers
+bun run init-mock-markets
 ```
 
-Expected output: An array of all active triggers fetched from the smart contract.
+Copy the printed pubkeys into your env files:
 
-**3. Manually Crank the Indexer (Protected)**
-To force the indexer to poll state and evaluate triggers immediately, use the protected crank endpoint. Replace `your_secret_here` with your actual `ADMIN_SECRET`.
+```env
+MOCK_MARGINFI_MARKET=PubkeyHere
+MOCK_KAMINO_MARKET=PubkeyHere
+```
+
+### Start the server
 
 ```bash
-curl -X POST http://localhost:3001/api/crank \
-  -H "x-admin-secret: your_secret_here"
+bun run dev
 ```
 
-Expected output: A JSON response detailing the number of triggers evaluated and executed.
+The server starts on `http://localhost:3001`. It immediately begins polling protocol state and evaluating active triggers every `POLL_INTERVAL_SECONDS` seconds.
 
-**4. Test Authentication Nonce Generation (Public)**
+To also start the mock utilization fluctuation service (randomizes utilization every 15s to trigger automations):
 
 ```bash
-curl -X GET "http://localhost:3001/auth/nonce?wallet=HN7cABqLq46Es1jh92dQQisAq662SmxELLLsHHe4YWrH"
+bun run start
 ```
 
-Expected output: A message string to be signed by the user's wallet.
+This runs both the server and `fluctuate.ts` concurrently via `concurrently`.
+
+---
+
+## 4. Frontend (Client)
+
+### Prerequisites
+
+- Node.js 18+ or Bun
+
+### Setup
+
+```bash
+cd client
+npm install       # or: bun install
+cp .env.example .env
+```
+
+Edit `.env`:
+
+```env
+VITE_BACKEND_URL=http://localhost:3001
+VITE_RPC_URL=https://api.devnet.solana.com
+VITE_PROGRAM_ID=BRLNV1VXo3g8n8ZFA55nHD93Di22fDeL8BRU5kPxzinz
+VITE_MARGINFI_BANK=Dwjs445sZZnjRi8ohG5DjWatARn4tjbqsrhmRkC81z1Q
+VITE_KAMINO_RESERVE=32EshMjLsmDWZhdMit2u1f4WLGmD66xtfyeT6PMPF8ny
+```
+
+```bash
+npm run dev       # or: bun run dev
+```
+
+Frontend runs at `http://localhost:5173`.
+
+---
+
+## 5. Testing the API
+
+All public endpoints can be tested without authentication.
+
+### Check System Health (Public)
+
+```bash
+curl -s http://localhost:3001/api/health | jq
+```
+
+Expected response includes MarginFi/Kamino utilization, APY estimates, and the global `projectYield` (platform lifetime yield in micro-USDC):
+
+```json
+{
+  "success": true,
+  "data": {
+    "marginfi": { "utilizationBps": 4500, "utilizationPct": 45.0, "apyBps": 281 },
+    "kamino":   { "utilizationBps": 7200, "utilizationPct": 72.0, "apyBps": 950 },
+    "lastPollAt": "2026-05-31T08:00:00.000Z",
+    "projectYield": 353481
+  }
+}
+```
+
+### Check Active Triggers (Public)
+
+```bash
+curl -s http://localhost:3001/api/triggers | jq
+```
+
+### Get Trigger for a Specific Wallet (Public)
+
+```bash
+curl -s "http://localhost:3001/api/triggers/HN7cABqLq46Es1jh92dQQisAq662SmxELLLsHHe4YWrH" | jq
+```
+
+### Get Execution History (Public, paginated)
+
+```bash
+# All executions
+curl -s "http://localhost:3001/api/executions?limit=10" | jq
+
+# Filter by wallet
+curl -s "http://localhost:3001/api/executions?wallet=HN7cABqLq46Es1jh92dQQisAq662SmxELLLsHHe4YWrH&limit=10" | jq
+```
+
+### Check Server Status (Public)
+
+```bash
+curl -s http://localhost:3001/api/status | jq
+```
+
+### Manually Crank the Indexer (Admin Protected)
+
+Forces the indexer to poll state and evaluate triggers immediately. Replace `your_secret_here` with your actual `ADMIN_SECRET`.
+
+```bash
+curl -s -X POST http://localhost:3001/api/crank \
+  -H "x-admin-secret: your_secret_here" | jq
+```
+
+### Mint Mock USDC (Devnet Only)
+
+```bash
+curl -s -X POST http://localhost:3001/api/mint-usdc \
+  -H "Content-Type: application/json" \
+  -d '{"address": "YourWalletAddressHere"}' | jq
+```
+
+### Wallet Authentication Flow
+
+```bash
+# 1. Get a nonce (challenge message) for your wallet
+curl -s "http://localhost:3001/auth/nonce?wallet=HN7cABqLq46Es1jh92dQQisAq662SmxELLLsHHe4YWrH" | jq
+
+# 2. Sign the returned message string with your wallet, then verify
+curl -s -X POST http://localhost:3001/auth/verify \
+  -H "Content-Type: application/json" \
+  -d '{"wallet": "HN7cABqLq46Es1jh92dQQisAq662SmxELLLsHHe4YWrH", "signature": "base58EncodedSignatureHere"}' \
+  -c cookies.txt | jq
+
+# 3. Use the session cookie for authenticated requests
+curl -s http://localhost:3001/api/me -b cookies.txt | jq
+curl -s http://localhost:3001/api/me/executions -b cookies.txt | jq
