@@ -7,7 +7,6 @@ import fs from "fs";
 import path from "path";
 import os from "os";
 
-// We'll load the IDL from the mock-lending build output
 const IDL_PATH = path.resolve(
   __dirname,
   "../../../mock-lending/target/idl/mock_lending.json",
@@ -16,13 +15,11 @@ const IDL_PATH = path.resolve(
 async function main() {
   logger.info("Starting init_markets...");
 
-  // 1. Get devnet connection
   const connection = new Connection(
     "https://api.devnet.solana.com",
     "confirmed",
   );
 
-  // 2. Load deployer wallet
   const keypairPath = path.resolve(
     process.env.HOME || process.env.USERPROFILE || "",
     "deploy-key.json",
@@ -39,7 +36,6 @@ async function main() {
   const wallet = new Wallet(Keypair.fromSecretKey(secretKey));
   logger.info("Deployer:", wallet.publicKey.toBase58());
 
-  // 3. Create Mock USDC Mint using CLI
   logger.info("Creating Mock USDC Mint on Devnet...");
   let usdcMint;
   try {
@@ -57,7 +53,6 @@ async function main() {
     process.exit(1);
   }
 
-  // 4. Initialize Markets
   const provider = new AnchorProvider(connection, wallet, {
     commitment: "confirmed",
   });
@@ -105,14 +100,12 @@ async function main() {
   const marginFiMarket = await initMarket("marginfi", 1000000000, 600000000); // 60%
   const kaminoMarket = await initMarket("kamino", 1000000000, 550000000); // 55%
 
-  // 5. Update .env file
   const envPath = path.resolve(__dirname, "../../.env");
   let envContent = "";
   if (fs.existsSync(envPath)) {
     envContent = fs.readFileSync(envPath, "utf8");
   }
 
-  // Replace or add env vars
   const updateEnv = (key, value) => {
     const regex = new RegExp(`^${key}=.*$`, "m");
     if (regex.test(envContent)) {

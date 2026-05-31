@@ -34,12 +34,7 @@ const POLL = parseInt(process.env.POLL_INTERVAL_SECONDS || "15");
 
 const FRONTEND_URL = process.env.FRONTEND_URL || "http://localhost:5173";
 
-const allowedOrigins = [
-  FRONTEND_URL,
-  "http://localhost:5173",
-];
-
-
+const allowedOrigins = [FRONTEND_URL, "http://localhost:5173"];
 
 app.use(
   cors({
@@ -54,7 +49,6 @@ app.use(
   }),
 );
 
-// ── Public health route (Protocol Data) ──
 app.get("/api/health", (_req, res) => {
   res.setHeader("Cache-Control", "no-store");
   res.json({
@@ -70,7 +64,6 @@ app.get("/api/health", (_req, res) => {
 app.use(cookieParser());
 app.use(express.json());
 
-// REST API
 app.use("/auth", authRoutes);
 app.use("/api", userRoutes);
 app.use("/api", systemRoutes);
@@ -80,16 +73,16 @@ app.use(errorHandler);
 async function start() {
   logger.info("Aegis backend starting...");
 
-  // Bind the port FIRST so Render's health check succeeds immediately
   app.listen(PORT, () => {
     logger.info(`Server running on http://localhost:${PORT}`);
     logger.info(`Polling every ${POLL}s`);
   });
 
-  // Then initialize indexers in background (non-blocking)
   initProtocolIndexer()
     .then(() => {
-      logger.info(`MarginFi util: ${cache.marginfi.utilizationPct.toFixed(2)}%`);
+      logger.info(
+        `MarginFi util: ${cache.marginfi.utilizationPct.toFixed(2)}%`,
+      );
       logger.info(`Kamino util:   ${cache.kamino.utilizationPct.toFixed(2)}%`);
     })
     .catch((err) => logger.error("Protocol indexer failed:", err));

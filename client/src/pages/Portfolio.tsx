@@ -131,7 +131,6 @@ export default function Portfolio() {
       .accounts({ triggerConfig: triggerPda, owner: publicKey })
       .rpc();
 
-    // Automatically refresh trigger state so the withdraw button shows up
     await refreshTrigger();
     return sig;
   };
@@ -161,7 +160,6 @@ export default function Portfolio() {
     );
     const userAta = await getAssociatedTokenAddress(USDC_MINT, publicKey);
 
-    // Fetch actual vault token account balance to avoid precision loss errors
     let actualBalance = vault.usdcDeposited;
     try {
       const vaultTokenAccountData = await getAccount(
@@ -173,7 +171,6 @@ export default function Portfolio() {
       console.warn("Failed to fetch vault token account", e);
     }
 
-    // Clamp the withdrawal amount to whatever is actually in the token account
     const withdrawAmount = vault.usdcDeposited.lt(actualBalance)
       ? vault.usdcDeposited
       : actualBalance;
@@ -190,7 +187,6 @@ export default function Portfolio() {
       } as any)
       .rpc();
 
-    // Automatically refresh vault state after withdrawal
     await refreshVault();
     return sig;
   };
@@ -198,7 +194,10 @@ export default function Portfolio() {
   const triggersActive = trigger?.defenseActive || trigger?.offenseActive;
 
   return (
-    <div className="md:grid md:grid-cols-[2.5fr_1fr] md:max-w-6xl max-w-2xl mx-auto px-4 py-10 flex flex-col gap-6 transition-opacity duration-200">
+    <div
+      data-tour-page="/portfolio"
+      className="md:grid md:grid-cols-[2.5fr_1fr] md:max-w-6xl max-w-2xl mx-auto px-4 py-10 flex flex-col gap-6 transition-opacity duration-200"
+    >
       {/* Left Column */}
       <div className="flex flex-col">
         {/* Yield History Graph (placed at top as requested) */}
@@ -248,7 +247,10 @@ export default function Portfolio() {
         </div>
 
         {/* Position summary */}
-        <div data-tour="position-card" className="bg-surface border border-border rounded-xl p-5">
+        <div
+          data-tour="position-card"
+          className="bg-surface border border-border rounded-xl p-5"
+        >
           <h2 className="text-sm font-medium text-secondary mb-4">
             Your Position
           </h2>
@@ -333,7 +335,10 @@ export default function Portfolio() {
 
         {/* Withdraw */}
         {vault && !triggersActive && (
-          <div data-tour="withdraw-btn" className="bg-surface border border-border rounded-xl p-5">
+          <div
+            data-tour="withdraw-btn"
+            className="bg-surface border border-border rounded-xl p-5"
+          >
             <h2 className="text-sm font-medium text-secondary mb-4">
               Withdraw
             </h2>

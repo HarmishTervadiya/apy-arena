@@ -32,7 +32,6 @@ export interface CacheStore {
 }
 
 export const cache: CacheStore = {
-  // Protocol health data
   marginfi: {
     utilizationBps: 0,
     utilizationPct: 0,
@@ -46,6 +45,5 @@ export const cache: CacheStore = {
     updatedAt: null,
   },
 
-  // Track last poll time
   lastPollAt: null,
 };

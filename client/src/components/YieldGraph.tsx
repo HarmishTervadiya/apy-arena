@@ -31,11 +31,9 @@ export function YieldGraph() {
     const fetchYieldData = async () => {
       try {
         setLoading(true);
-        // Fetch user's executions
         const res = await api.get("/api/me/executions");
         const executions: ExecutionRecord[] = res.data.executions || [];
 
-        // Sort chronological (oldest first) for cumulative graph
         const sorted = [...executions].sort(
           (a, b) => a.executedAt - b.executedAt,
         );
@@ -57,7 +55,6 @@ export function YieldGraph() {
           };
         });
 
-        // If we have no data, provide a flat 0 line for the last 24h
         if (chartData.length === 0) {
           const now = Date.now();
           const dayAgo = now - 24 * 60 * 60 * 1000;
@@ -142,7 +139,10 @@ export function YieldGraph() {
                   color: "#e8e8f0",
                 }}
                 itemStyle={{ color: "#f8fafc", fontFamily: "monospace" }}
-                formatter={(value: any) => [`$${Number(value).toFixed(4)}`, "Cumulative"]}
+                formatter={(value: any) => [
+                  `$${Number(value).toFixed(4)}`,
+                  "Cumulative",
+                ]}
                 labelStyle={{ color: "#6b6b80", marginBottom: "4px" }}
               />
               <Area

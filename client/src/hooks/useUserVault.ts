@@ -17,7 +17,6 @@ export function useUserVault() {
     if (!publicKey || !program) return;
     setLoading(true);
 
-    // Fetch on-chain state and DB state in parallel — no sequential blocking
     const [onChainResult, apiResult] = await Promise.allSettled([
       (async () => {
         const pda = deriveVaultPda(publicKey);
@@ -36,7 +35,6 @@ export function useUserVault() {
     if (apiResult.status === "fulfilled") {
       setDbVault(apiResult.value);
     }
-    // On 401 (cookie not ready), keep previous dbVault — don't flash null
 
     setLoading(false);
   }, [publicKey, program]);
@@ -49,7 +47,6 @@ export function useUserVault() {
     }
     fetchVault();
 
-    // Poll every 10 seconds to catch autonomous crank executions from the backend
     const interval = setInterval(fetchVault, 10000);
 
     return () => clearInterval(interval);

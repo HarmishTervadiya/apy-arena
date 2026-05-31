@@ -25,7 +25,10 @@ function calcApy(utilBps: number): number {
   return 5 + (pct - 80) * (15 / 20);
 }
 
-export const ActivityFeed: React.FC<ActivityFeedProps> = ({ limit, wallet }) => {
+export const ActivityFeed: React.FC<ActivityFeedProps> = ({
+  limit,
+  wallet,
+}) => {
   const [executions, setExecutions] = useState<ExecutionRecord[]>([]);
   const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -43,9 +46,9 @@ export const ActivityFeed: React.FC<ActivityFeedProps> = ({ limit, wallet }) => 
       if (isLoadMore && nextCursor) params.append("cursor", nextCursor);
 
       const res = await api.get(`/api/executions?${params.toString()}`);
-      
+
       const newExecutions: ExecutionRecord[] = res.data.executions || [];
-      
+
       if (isLoadMore) {
         setExecutions((prev) => [...prev, ...newExecutions]);
       } else {
@@ -62,10 +65,8 @@ export const ActivityFeed: React.FC<ActivityFeedProps> = ({ limit, wallet }) => 
 
   useEffect(() => {
     fetchExecutions();
-    // Only poll automatically if we are not paginating deep into history
     const id = setInterval(() => {
       if (!nextCursor || executions.length <= (limit || 50)) {
-        // Simple polling for fresh data (resets to top)
         fetchExecutions();
       }
     }, 15000); // Polling every 15s instead of 5s to save DB load
@@ -139,7 +140,6 @@ export const ActivityFeed: React.FC<ActivityFeedProps> = ({ limit, wallet }) => 
       {executions.map((exec) => {
         const isMine = publicKey && exec.owner === publicKey.toBase58();
         const isOffense = exec.mode.toLowerCase() === "offense";
-        // Avg APY snapshot at execution time (both protocols)
         const mfiApy = calcApy(exec.marginfiUtil);
         const kamApy = calcApy(exec.kaminoUtil);
         const avgApy = ((mfiApy + kamApy) / 2).toFixed(2);

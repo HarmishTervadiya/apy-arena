@@ -46,7 +46,6 @@ if (!marginfiEnv || !kaminoEnv) {
 const marginfiMarket = new PublicKey(marginfiEnv);
 const kaminoMarket = new PublicKey(kaminoEnv);
 
-// Global state
 const ASSETS = 10_000_000_000; // 10k USDC
 let currentMarginfiUtil = 50; // start at 50%
 let currentKaminoUtil = 50; // start at 50%
@@ -80,8 +79,6 @@ async function updateMarkets(mfiUtil: number, kamUtil: number, type: string) {
       .updateMarket(new BN(ASSETS), new BN(kaminoLiabilities))
       .accounts({ market: kaminoMarket, authority: authority.publicKey })
       .rpc();
-
-    // logger.info(`  -> TXs: ${tx1.slice(0,8)}... / ${tx2.slice(0,8)}...`);
   } catch (err: any) {
     logger.error(`Error updating markets (${type}):`, err.message);
   } finally {
@@ -89,7 +86,6 @@ async function updateMarkets(mfiUtil: number, kamUtil: number, type: string) {
   }
 }
 
-// Minor fluctuation: +/- 2%
 async function runMinorFluctuation() {
   currentMarginfiUtil = clamp(
     currentMarginfiUtil + (Math.random() * 4 - 2),
@@ -104,7 +100,6 @@ async function runMinorFluctuation() {
   await updateMarkets(currentMarginfiUtil, currentKaminoUtil, "Minor");
 }
 
-// Major fluctuation: +/- 30%
 async function runMajorFluctuation() {
   currentMarginfiUtil = clamp(
     currentMarginfiUtil + (Math.random() * 60 - 30),
@@ -121,11 +116,8 @@ async function runMajorFluctuation() {
 
 logger.info("Starting devnet mock market fluctuation service...");
 
-// Run minor fluctuations every 15 seconds (matching UI polling)
 setInterval(runMinorFluctuation, 15_000);
 
-// Run major fluctuations every 45 seconds
 setInterval(runMajorFluctuation, 45_000);
 
-// Initial update
 runMinorFluctuation();

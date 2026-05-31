@@ -16,7 +16,6 @@ export default function ProtocolCard({
 }: Props) {
   const pct = utilizationBps / 100;
 
-  // Mock DeFi Interest Rate Curve
   const calculateMockApy = (utilPct: number) => {
     if (utilPct <= 80) {
       return utilPct * (5 / 80); // Scales 0% to 5% APY

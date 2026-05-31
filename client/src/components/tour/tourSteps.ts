@@ -7,7 +7,6 @@ export interface TourStep {
 }
 
 export const TOUR_STEPS: TourStep[] = [
-  // ── Dashboard ──────────────────────────────────────────────
   {
     id: "protocol-cards",
     page: "/",
@@ -40,7 +39,6 @@ export const TOUR_STEPS: TourStep[] = [
       "Once you deposit, your live position, unrealized yield, and estimated APY appear here — fully on-chain, fully yours.",
     position: "top",
   },
-  // ── Deposit ──────────────────────────────────────────────
   {
     id: "mint-usdc",
     page: "/deposit",
@@ -81,7 +79,6 @@ export const TOUR_STEPS: TourStep[] = [
       "Set a utilization floor. When a protocol's utilization rises above this, Aegis automatically jumps your funds there to capture the higher yield opportunity.",
     position: "top",
   },
-  // ── Portfolio ──────────────────────────────────────────────
   {
     id: "position-card",
     page: "/portfolio",
@@ -106,7 +103,6 @@ export const TOUR_STEPS: TourStep[] = [
       "This chart shows how your yield accumulates over each automated rebalancing hop. Every time the crank fires, your gains are recorded here.",
     position: "top",
   },
-  // ── Activity ──────────────────────────────────────────────
   {
     id: "activity-feed",
     page: "/activity",

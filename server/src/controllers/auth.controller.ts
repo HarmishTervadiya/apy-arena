@@ -105,7 +105,6 @@ export const verifySignature = asyncHandler(
 
       const token = jwt.sign({ wallet }, JWT_SECRET, { expiresIn: JWT_EXPIRY });
 
-      // Set as HttpOnly cookie — never readable by JS
       res.cookie("aegis_token", token, {
         httpOnly: true,
         secure: IS_PROD, // HTTPS only in production

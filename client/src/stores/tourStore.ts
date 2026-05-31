@@ -7,7 +7,6 @@ interface TourState {
   hasSeenTour: boolean;
   active: boolean;
   step: number;
-  // actions
   start: () => void;
   next: () => void;
   skip: () => void;
@@ -38,13 +37,11 @@ export const useTourStore = create<TourState>()(
 
       skip: () => set({ active: false, hasSeenTour: true, step: 0 }),
 
-      // Reset so the welcome modal shows again (for the ? button)
       reset: () => set({ hasSeenTour: false, active: false, step: 0 }),
     }),
     {
       name: "aegis-tour",
-      // Persist hasSeenTour flag, active state, and current step
-      partialize: (state) => ({ 
+      partialize: (state) => ({
         hasSeenTour: state.hasSeenTour,
         active: state.active,
         step: state.step,

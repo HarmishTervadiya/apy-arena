@@ -8,7 +8,6 @@ export function useAuth() {
   const { publicKey, signMessage } = useWallet();
   const { authed, checking, setAuthed, setChecking, setToken } = useAuthStore();
 
-  // On mount, ping /api/me to check if the HttpOnly cookie is still valid
   useEffect(() => {
     api
       .get("/api/me")
@@ -36,7 +35,6 @@ export function useAuth() {
       const signature = await signMessage(encoded);
       const sigB58 = bs58.encode(signature);
 
-      // Server sets HttpOnly cookie — no token returned in body
       const res = await api.post("/auth/verify", {
         wallet: publicKey.toString(),
         signature: sigB58,

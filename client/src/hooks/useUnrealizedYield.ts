@@ -32,7 +32,6 @@ export function useUnrealizedYield(dbVault: any): number {
     const tick = () => {
       const nowSec = Date.now() / 1000;
       const elapsed = Math.max(nowSec - enteredAtSec, 0);
-      // yield = principal * apyBps * elapsed / (10000 * 31_536_000)
       const y = (principal * apyBps * elapsed) / (10000 * 31_536_000);
       setUnrealized(Math.floor(y));
     };

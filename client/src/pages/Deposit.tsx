@@ -130,7 +130,6 @@ export default function Deposit() {
   const [defThresh, setDefThresh] = useState("9000");
   const [offThresh, setOffThresh] = useState("200");
 
-  // Sync threshold inputs from on-chain values when trigger loads
   useEffect(() => {
     if (!trigger) return;
     if (trigger.defenseThresholdBps !== undefined)
@@ -227,7 +226,6 @@ export default function Deposit() {
     );
   }
 
-  // Derive Current Protocol from the vault state
   let currentProtocolStr = "Idle";
   if (vault?.currentProtocol) {
     if (vault.currentProtocol.marginFi !== undefined)
@@ -245,7 +243,10 @@ export default function Deposit() {
   }
 
   return (
-    <div className="max-w-4xl mx-auto px-4 py-10 flex flex-col gap-6 transition-opacity duration-200">
+    <div
+      data-tour-page="/deposit"
+      className="max-w-4xl mx-auto px-4 py-10 flex flex-col gap-6 transition-opacity duration-200"
+    >
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         {/* LEFT COLUMN: Controls */}
         <div className="md:col-span-2 flex flex-col gap-6">
@@ -284,7 +285,9 @@ export default function Deposit() {
               <p className="text-primary font-medium mb-4">
                 Initialize your Aegis vault
               </p>
-              <TxButton data-tour="init-vault" onClick={handleInitVault}>Create Vault</TxButton>
+              <TxButton data-tour="init-vault" onClick={handleInitVault}>
+                Create Vault
+              </TxButton>
             </div>
           )}
 
@@ -335,7 +338,10 @@ export default function Deposit() {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               {/* Defense Trigger Box */}
-              <div data-tour="defense-trigger" className="bg-bg rounded-lg p-4 border border-border">
+              <div
+                data-tour="defense-trigger"
+                className="bg-bg rounded-lg p-4 border border-border"
+              >
                 <div className="flex justify-between items-center mb-2">
                   <h3 className="font-semibold text-sm">Defense Mode</h3>
                   <div
@@ -389,7 +395,10 @@ export default function Deposit() {
               </div>
 
               {/* Offense Trigger Box */}
-              <div data-tour="offense-trigger" className="bg-bg rounded-lg p-4 border border-border">
+              <div
+                data-tour="offense-trigger"
+                className="bg-bg rounded-lg p-4 border border-border"
+              >
                 <div className="flex justify-between items-center mb-2">
                   <h3 className="font-semibold text-sm">Offense Mode</h3>
                   <div

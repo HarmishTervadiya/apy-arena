@@ -18,7 +18,6 @@ export default function Dashboard() {
     ? Object.keys(vault.currentProtocol)[0]
     : "Idle";
 
-  // Friendly display name
   const currentProtocolLabel =
     currentProtocol === "marginFi"
       ? "MarginFi"
@@ -32,12 +31,10 @@ export default function Dashboard() {
 
   const unrealizedYield = unrealizedRaw / 1_000_000;
 
-  // Est. APY from DB apyAtEntry (bps → %)
   const estApyPct = dbVault?.apyAtEntry
     ? (Number(dbVault.apyAtEntry) / 100).toFixed(2)
     : "0.00";
 
-  // Determine protocol dot color
   const protocolDotColor =
     currentProtocol === "marginFi"
       ? "bg-marginfi"
@@ -45,11 +42,13 @@ export default function Dashboard() {
         ? "bg-kamino"
         : "bg-muted";
 
-  // Skeleton state: wallet loaded vault data not yet there
   const vaultLoading = vault === undefined;
 
   return (
-    <div className="max-w-3xl mx-auto px-4 py-10 transition-opacity duration-200">
+    <div
+      data-tour-page="/"
+      className="max-w-3xl mx-auto px-4 py-10 transition-opacity duration-200"
+    >
       <div className="mb-8">
         <h1 className="text-2xl font-semibold text-primary">Protocol Health</h1>
         <p className="text-sm text-secondary mt-1">
@@ -65,7 +64,10 @@ export default function Dashboard() {
       </div>
 
       {/* Yield & Status Metrics */}
-      <div data-tour="vault-metrics" className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
+      <div
+        data-tour="vault-metrics"
+        className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8"
+      >
         {/* Current Protocol card */}
         <div className="bg-surface border border-border rounded-xl p-5">
           <p className="text-xs text-secondary">Current Protocol</p>
@@ -163,7 +165,10 @@ export default function Dashboard() {
           <SkeletonCard />
         </div>
       ) : data ? (
-        <div data-tour="protocol-cards" className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div
+          data-tour="protocol-cards"
+          className="grid grid-cols-1 md:grid-cols-2 gap-4"
+        >
           <div data-tour="marginfi-card">
             <ProtocolCard
               name="MarginFi"

@@ -20,16 +20,13 @@ export default function Navbar() {
   useEffect(() => {
     const key = publicKey?.toBase58() ?? null;
 
-    // Wait until the cookie validity check resolves before acting
     if (checking) return;
 
     if (key && key !== prevKey.current && !authed) {
-      // Wallet just connected — sign-in automatically
       login();
     }
 
     if (!key && prevKey.current) {
-      // Wallet disconnected — clear cookie
       logout();
     }
 

@@ -23,6 +23,6 @@ export const useAuthStore = create<AuthState>()(
     {
       name: "aegis-auth",
       partialize: (state) => ({ token: state.token }), // only persist the token
-    }
-  )
+    },
+  ),
 );

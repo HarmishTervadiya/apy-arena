@@ -4,10 +4,8 @@ const BASE_URL = import.meta.env.VITE_BACKEND_URL || "http://localhost:3001";
 
 import { useAuthStore } from "../stores/authStore";
 
-// Cookies are sent automatically via withCredentials — no manual token handling needed (for supported browsers)
 const api = axios.create({ baseURL: BASE_URL, withCredentials: true });
 
-// Attach Bearer token from localStorage for browsers blocking 3rd-party cookies
 api.interceptors.request.use((config) => {
   const token = useAuthStore.getState().token;
   if (token) {
@@ -16,7 +14,6 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
-// Unwrap the { success, data, errors } envelope
 api.interceptors.response.use(
   (res) => {
     if (res.data && typeof res.data.success === "boolean") {

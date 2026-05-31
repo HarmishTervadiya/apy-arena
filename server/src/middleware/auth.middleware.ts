@@ -13,7 +13,6 @@ export const requireAuth = (
   res: Response,
   next: NextFunction,
 ): void => {
-  // Prefer HttpOnly cookie; fall back to Bearer header for server-side tools
   const cookieToken = (req as any).cookies?.aegis_token;
   const headerToken = req.headers.authorization?.startsWith("Bearer ")
     ? req.headers.authorization.slice(7)

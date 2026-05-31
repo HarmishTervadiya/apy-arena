@@ -39,7 +39,9 @@ function read128LE(buffer: Buffer, offset: number): bigint {
   return (upper << 64n) | lower;
 }
 
-const isDevnet = process.env.RPC_URL?.includes("devnet") || process.env.VITE_NETWORK === "devnet";
+const isDevnet =
+  process.env.RPC_URL?.includes("devnet") ||
+  process.env.VITE_NETWORK === "devnet";
 
 /**
  * Reads MarginFi utilization.
@@ -123,8 +125,9 @@ async function handleProtocolUpdate() {
   try {
     const toFire = await evaluateTriggers();
     for (const trigger of toFire) {
-      // fireExecuteTrigger uses inFlight set to prevent duplicates
-      fireExecuteTrigger(trigger).catch((e) => logger.error("Executor fail:", e));
+      fireExecuteTrigger(trigger).catch((e) =>
+        logger.error("Executor fail:", e),
+      );
     }
   } catch (e) {
     logger.error("Watcher: trigger evaluation failed (likely DB timeout):", e);
@@ -134,10 +137,8 @@ async function handleProtocolUpdate() {
 export async function initProtocolIndexer() {
   logger.info("Watcher: Initializing WebSocket Indexer for Protocols...");
 
-  // 1. One-time poll to populate cache
   await pollProtocolState();
 
-  // 2. Subscribe to MarginFi Bank changes via WebSocket (best effort)
   connection.onAccountChange(
     MARGINFI_BANK,
     async (accountInfo) => {
@@ -152,7 +153,6 @@ export async function initProtocolIndexer() {
     "confirmed",
   );
 
-  // 3. Subscribe to Kamino Reserve changes via WebSocket (best effort)
   connection.onAccountChange(
     KAMINO_RESERVE,
     async (accountInfo) => {
@@ -167,8 +167,9 @@ export async function initProtocolIndexer() {
     "confirmed",
   );
 
-  // 4. Fallback polling loop — keeps cache fresh even if WebSocket drops
-  logger.info(`[Watcher] Starting fallback HTTP poll every ${POLL_INTERVAL_SECONDS}s`);
+  logger.info(
+    `[Watcher] Starting fallback HTTP poll every ${POLL_INTERVAL_SECONDS}s`,
+  );
   setInterval(async () => {
     await pollProtocolState();
     logger.info(
@@ -215,7 +216,6 @@ export async function fetchActiveTriggers() {
           },
         });
       } else {
-        // If the polling loop catches an inactive trigger, delete it from DB
         await prisma.triggerConfig
           .delete({
             where: { triggerPda: t.publicKey.toString() },
@@ -231,10 +231,8 @@ export async function fetchActiveTriggers() {
 export async function initTriggerIndexer() {
   logger.info("Watcher: Initializing WebSocket Indexer for TriggerConfig...");
 
-  // 1. One-time poll to catch up on any missed updates while offline
   await fetchActiveTriggers();
 
-  // 2. Subscribe to all future changes instantly
   const discriminator = bs58.encode(
     Buffer.from([234, 212, 204, 15, 217, 116, 90, 35]),
   );
@@ -281,7 +279,6 @@ export async function initTriggerIndexer() {
             },
           });
         } else {
-          // Trigger explicitly deactivated by user
           logger.info(
             `Watcher: Trigger deactivated on-chain. Removing from DB... [PDA: ${pda}]`,
           );
@@ -290,7 +287,6 @@ export async function initTriggerIndexer() {
             .catch(() => {});
         }
       } catch (err) {
-        // Failed to decode. This happens if the account was closed/deleted (lamports=0, data length=0)
         logger.info(
           `Watcher: Trigger deleted/closed on-chain. Removing from DB... [PDA: ${pda}]`,
         );
@@ -420,7 +416,6 @@ export async function initVaultIndexer() {
           create: { walletAddress: acc.owner.toString() },
         });
 
-        // Determine the APY at entry based on the current active protocol
         const apyUtilBps =
           currentProtocol === "marginFi"
             ? cache.marginfi.utilizationBps
@@ -429,7 +424,6 @@ export async function initVaultIndexer() {
               : 0;
         const apyAtEntry = calculateApyFromUtil(apyUtilBps);
 
-        // Check if protocol has changed — if so reset depositedAt
         const existing = await prisma.userVault.findUnique({
           where: { vaultPda: pda },
         });
@@ -462,7 +456,6 @@ export async function initVaultIndexer() {
     [{ memcmp: { offset: 0, bytes: discriminator } }],
   );
 
-  // Sync existing vaults on startup
   try {
     const discriminator = bs58.encode(
       Buffer.from([211, 8, 232, 43, 2, 152, 117, 119]),
@@ -505,9 +498,7 @@ export async function initVaultIndexer() {
             apyAtEntry,
           },
         });
-      } catch (err) {
-        // Skip vaults that fail to deserialize (e.g. old 105-byte layout)
-      }
+      } catch (err) {}
     }
   } catch (err) {}
 }

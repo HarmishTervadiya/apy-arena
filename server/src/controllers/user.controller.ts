@@ -36,7 +36,6 @@ export const getMe = asyncHandler(async (req: AuthRequest, res: Response) => {
 export const updateMe = asyncHandler(
   async (req: AuthRequest, res: Response) => {
     const wallet = req.wallet!;
-    // Note: The simple schema only has walletAddress and timestamps.
     const user = await prisma.user.upsert({
       where: { walletAddress: wallet },
       update: { updatedAt: new Date() },

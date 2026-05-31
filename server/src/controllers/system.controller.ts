@@ -74,8 +74,7 @@ export const getTriggerByOwner = asyncHandler(
 export const getExecutions = asyncHandler(
   async (req: Request, res: Response) => {
     const { cursor, limit, wallet } = req.query;
-    
-    // Default limit to 50, max 100
+
     const take = limit ? Math.min(parseInt(limit as string), 100) : 50;
     const where = wallet ? { userWallet: wallet as string } : {};
 
@@ -108,7 +107,7 @@ export const getExecutions = asyncHandler(
         executions: mapped,
         count: mapped.length,
         nextCursor,
-      })
+      }),
     );
   },
 );
@@ -184,13 +183,15 @@ export const postMintUsdc = asyncHandler(
       const mint = new PublicKey(mintStr);
       const recipient = new PublicKey(address);
 
-      logger.info(`[Mint USDC] Minting ${mint.toString()} to ${recipient.toString()}`);
+      logger.info(
+        `[Mint USDC] Minting ${mint.toString()} to ${recipient.toString()}`,
+      );
 
       const tokenAccount = await getOrCreateAssociatedTokenAccount(
         connection,
         crankKeypair,
         mint,
-        recipient
+        recipient,
       );
 
       const signature = await mintTo(
@@ -199,14 +200,16 @@ export const postMintUsdc = asyncHandler(
         mint,
         tokenAccount.address,
         crankKeypair,
-        1_000_000_000_000 // 1,000,000 USDC (6 decimals)
+        1_000_000_000_000, // 1,000,000 USDC (6 decimals)
       );
 
       logger.info(`[Mint USDC Success]: ${signature}`);
       res.json(new ApiResponse(true, { signature }, "Mint successful"));
     } catch (err: any) {
       logger.error("[Mint USDC Error]:", err.message);
-      res.status(500).json(new ApiResponse(false, null, "Mint failed: " + err.message));
+      res
+        .status(500)
+        .json(new ApiResponse(false, null, "Mint failed: " + err.message));
     }
   },
 );

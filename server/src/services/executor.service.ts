@@ -18,7 +18,6 @@ const KNOWN_ERRORS: Record<string, string> = {
   TriggerNotActive: "trigger was deactivated between eval and fire",
   InsufficientFunds: "crank wallet needs topping up",
   CooldownActive: "trigger on cooldown — will retry next cycle",
-  // Vault was created before the deposit_timestamp upgrade — user must re-init their vault
   AccountDidNotDeserialize:
     "vault layout mismatch — user must close and re-create vault",
 };
@@ -67,9 +66,6 @@ export async function fireExecuteTrigger(task: {
       { pubkey: KAMINO_RESERVE, isSigner: false, isWritable: false },
     ];
 
-    // --- Devnet mock: compute expected yield and pre-mint tokens into the vault ---
-    // The deploy keypair is the USDC mint authority, so we bundle a MintTo ix
-    // in the same transaction so the contract sees the correct balance surplus.
     const USDC_MINT_STR = process.env.USDC_MINT || process.env.VITE_USDC_MINT;
     let mockYieldAmount = 0;
     let mintToIx: anchor.web3.TransactionInstruction | null = null;
@@ -77,19 +73,15 @@ export async function fireExecuteTrigger(task: {
     if (USDC_MINT_STR && process.env.VITE_NETWORK === "devnet") {
       try {
         const usdcMint = new anchor.web3.PublicKey(USDC_MINT_STR);
-        // Fetch current vault state to get principal + deposit_timestamp
         const vaultAcc = await (program.account as any).userVault.fetch(
           vaultPda,
         );
         const principal: number = vaultAcc.usdcDeposited.toNumber();
 
-        // depositTimestamp field only exists in the upgraded vault layout.
-        // Old vaults (pre-upgrade) won't have it — treat as 0 (use 1s elapsed).
         let depositTs = 0;
         try {
           depositTs = vaultAcc.depositTimestamp?.toNumber?.() ?? 0;
         } catch {
-          // Old vault layout — depositTimestamp field not present, skip yield mint
           logger.info(
             `Executor: Skipping mock yield for ${key.slice(0, 8)} — pre-upgrade vault (user must re-init)`,
           );
@@ -112,7 +104,6 @@ export async function fireExecuteTrigger(task: {
               ? Math.floor((utilBps * 500) / 8000)
               : 500 + Math.floor(((utilBps - 8000) * 1500) / 2000);
 
-          // yield = principal * apy_bps * elapsed / (10000 * 31_536_000)
           mockYieldAmount = Math.floor(
             (principal * apyBps * elapsedSecs) / (10000 * 31_536_000),
           );
@@ -130,7 +121,6 @@ export async function fireExecuteTrigger(task: {
           }
         }
       } catch (e: any) {
-        // AccountDidNotDeserialize = old vault layout — will be caught as KNOWN_ERROR below
         if (
           !e.message?.includes("AccountDidNotDeserialize") &&
           !e.message?.includes("offset")
@@ -142,7 +132,6 @@ export async function fireExecuteTrigger(task: {
       }
     }
 
-    // Build the executeTrigger transaction
     const tx = await (program.methods as any)
       .executeTrigger(new anchor.BN(trigger.executionCount), modeArgs)
       .accounts({
@@ -160,7 +149,6 @@ export async function fireExecuteTrigger(task: {
       .remainingAccounts(remainingAccounts)
       .transaction();
 
-    // Prepend MintTo if available (atomically funds the vault before execute reads balances)
     if (mintToIx) {
       tx.instructions.unshift(mintToIx);
     }
@@ -181,10 +169,8 @@ export async function fireExecuteTrigger(task: {
 
     logger.info(`Executor: Fired trigger for ${key.slice(0, 8)}! Tx: ${txSig}`);
 
-    // Wait a brief moment for the RPC to finalize the new log account
     await new Promise((resolve) => setTimeout(resolve, 500));
 
-    // Fetch the written trigger log to get the yieldEarned
     let yieldEarned = 0;
     try {
       const logData = await (program.account as any).triggerLog.fetch(
@@ -197,7 +183,6 @@ export async function fireExecuteTrigger(task: {
       );
     }
 
-    // Update the database
     const now = Math.floor(Date.now() / 1000);
 
     await prisma.$transaction([
@@ -220,7 +205,6 @@ export async function fireExecuteTrigger(task: {
       }),
     ]);
 
-    // Update UserVault DB row: fresh yield + reset depositedAt for next hop
     try {
       const freshVault = await (program.account as any).userVault.fetch(
         vaultPda,
@@ -273,8 +257,6 @@ export async function fireExecuteTrigger(task: {
         `Executor: execution failed for ${key.slice(0, 8)} -> ${err.message}`,
       );
 
-      // Auto-heal: If execution failed (e.g. 6003 executionCount mismatch),
-      // fetch the latest state from the blockchain to resync the database.
       try {
         const acc = await (program.account as any).triggerConfig.fetch(
           trigger.triggerPda,

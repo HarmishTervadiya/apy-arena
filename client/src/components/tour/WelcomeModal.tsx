@@ -26,7 +26,6 @@ export default function WelcomeModal() {
 
   useEffect(() => {
     if (!hasSeenTour) {
-      // Small delay so the page renders before the modal pops
       const t = setTimeout(() => setVisible(true), 600);
       return () => clearTimeout(t);
     }
@@ -66,14 +65,15 @@ export default function WelcomeModal() {
         <div className="h-1 bg-gradient-to-r from-purple via-marginfi to-kamino" />
 
         <div className="p-8">
-
           {/* Text */}
           <div className="text-center mb-8">
             <h2 className="text-2xl font-semibold text-primary mb-1">
               {current.title}
             </h2>
             <p className="text-sm text-purple mb-4">{current.subtitle}</p>
-            <p className="text-sm text-secondary leading-relaxed">{current.body}</p>
+            <p className="text-sm text-secondary leading-relaxed">
+              {current.body}
+            </p>
           </div>
 
           {/* Slide dots */}
