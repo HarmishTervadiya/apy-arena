@@ -49,17 +49,7 @@ app.use(
   }),
 );
 
-app.get("/api/health", (_req, res) => {
-  res.setHeader("Cache-Control", "no-store");
-  res.json({
-    success: true,
-    data: {
-      marginfi: cache.marginfi,
-      kamino: cache.kamino,
-      lastPollAt: cache.lastPollAt,
-    },
-  });
-});
+
 
 app.use(cookieParser());
 app.use(express.json());
