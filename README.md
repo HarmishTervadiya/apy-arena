@@ -24,9 +24,23 @@ Two automation modes:
 
 **Offense Mode** continuously compares yields across protocols. If the utilization differential between protocols exceeds your configured threshold (in basis points), Aegis rebalances automatically to capture the higher return.
 
+
+---
+
+## See it in action
+
+**Full demo walkthrough** - vault deposit, trigger setup, and automatic rebalancing end to end:
+
+https://github.com/user-attachments/assets/41d503eb-cf40-4561-8dad-95e995e4d2fd
+
+**Technical breakdown** - architecture, on-chain validation, and CPI routing:
+
+[![Aegis Technical Breakdown](https://cdn.loom.com/sessions/thumbnails/eac669fee48c4ea1bce546f5ca984242-fe3b4f8518902a61.jpg)](https://www.loom.com/share/eac669fee48c4ea1bce546f5ca984242)
+
 ---
 
 ## How it works for a non-technical reader
+
 
 You deposit USDC into Aegis and choose a mode. Aegis holds your funds and deploys them into MarginFi on your behalf. A background service watches protocol health around the clock. The moment a trigger condition is true, it sends a transaction to the Aegis smart contract.
 
